@@ -114,14 +114,22 @@
   const cache=new Map(); let searchTimes=[], searchTimer, searchId=0;
   const brandOf=p=>Array.isArray(p.brands)?p.brands.join(", "):(p.brands||"");
   const imageOf=p=>p.image_front_small_url||p.image_front_url||p.image_url||"";
-  async function fetchSearch(q){
+  // search.openfoodfacts.org bloque les navigateurs (pas d'en-tête CORS) : on utilise world.openfoodfacts.org.
+  async function fetchSearch(term,attempt=1){
     searchTimes=searchTimes.filter(t=>Date.now()-t<60000);
     if(searchTimes.length>=10)throw new Error("limit");
     searchTimes.push(Date.now());
-    const params=new URLSearchParams({q,langs:"fr",page_size:"30",fields:"code,product_name,product_name_fr,brands,image_front_small_url,image_front_url,image_url,categories,categories_tags"});
-    const res=await fetch("https://search.openfoodfacts.org/search?"+params);
-    if(!res.ok)throw new Error("api");
-    return (await res.json()).hits||[];
+    const params=new URLSearchParams({search_terms:term,search_simple:"1",action:"process",json:"1",page_size:"30",lc:"fr",cc:"fr",sort_by:"unique_scans_n",fields:"code,product_name,product_name_fr,brands,image_front_small_url,image_front_url,image_url,categories,categories_tags"});
+    try{
+      const res=await fetch("https://world.openfoodfacts.org/cgi/search.pl?"+params);
+      if(!res.ok)throw new Error("HTTP "+res.status);
+      return (await res.json()).products||[];
+    }catch(e){
+      // Ce service est parfois surchargé : un second essai suffit souvent.
+      if(attempt>=3)throw e;
+      await new Promise(r=>setTimeout(r,attempt*1500));
+      return fetchSearch(term,attempt+1);
+    }
   }
   async function searchOFF(raw){
     clearTimeout(searchTimer);
@@ -133,8 +141,7 @@
     try{
       let hits=cache.get(term);
       if(!hits){
-        hits=await fetchSearch(`${term} countries_tags:"en:france"`);
-        if(!hits.length)hits=await fetchSearch(term);
+        hits=await fetchSearch(term);
         cache.set(term,hits);
       }
       if(id!==searchId)return;
