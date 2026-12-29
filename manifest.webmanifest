@@ -1,11 +1,37 @@
 {
   "name": "Of Course",
   "short_name": "Of Course",
-  "description": "Inventaire de cuisine, listes de courses et recettes.",
+  "description": "Inventaire de cuisine, courses et recettes.",
+  "lang": "fr",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#fffaf6",
   "theme_color": "#f6a66b",
-  "lang": "fr"
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
 }
