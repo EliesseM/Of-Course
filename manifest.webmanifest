@@ -1,0 +1,11 @@
+{
+  "name": "Of Course",
+  "short_name": "Of Course",
+  "description": "Inventaire de cuisine, listes de courses et recettes.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fffaf6",
+  "theme_color": "#f6a66b",
+  "lang": "fr"
+}
