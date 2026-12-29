@@ -6,7 +6,6 @@
   <meta name="theme-color" content="#f6a66b">
   <meta name="description" content="Of Course — inventaire de cuisine, courses et recettes.">
   <title>Of Course</title>
-  <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -36,6 +35,7 @@
       <button class="tab" data-tab="shopping">🛒 <span>Courses</span></button>
       <button class="tab" data-tab="recipes">🍝 <span>Recettes</span></button>
       <button class="tab" data-tab="catalog">🔎 <span>Catalogue</span></button>
+      <button class="tab" data-tab="report">🐞 <span>Signaler</span></button>
     </nav>
 
     <section class="view active" id="view-inventory">
@@ -95,37 +95,46 @@
         <div class="scanner-manual"><input id="barcodeInput" inputmode="numeric" placeholder="Ou saisir le code-barres"><button class="secondary-btn" id="barcodeLookupBtn">Chercher</button></div>
       </div>
     </section>
+    <section class="view" id="view-report">
+      <div class="section-heading"><div><p class="eyebrow">UN SOUCI ?</p><h2>Rapport d’erreur</h2></div></div>
+      <form id="reportForm" class="report-form">
+        <label>Titre<input id="reportTitle" required maxlength="100" placeholder="Ex. : la fenêtre ne se ferme pas"></label>
+        <label>Que s’est-il passé ?<textarea id="reportText" required maxlength="1500" rows="5" placeholder="Ce que tu faisais, ce que tu attendais, ce qui est arrivé"></textarea></label>
+        <p class="hint">« Envoyer sur GitHub » ouvre un rapport prérempli (compte GitHub gratuit requis). Il sera public : n’écris rien de personnel. Sans compte, copie le rapport et envoie-le par message.</p>
+        <div class="report-actions"><button type="submit" class="primary-btn">Envoyer sur GitHub</button><button type="button" class="secondary-btn" id="copyReportBtn">Copier le rapport</button><button type="button" class="secondary-btn" id="clearReportBtn">Annuler</button></div>
+      </form>
+    </section>
   </main>
 
   <footer>Fait avec 🧡 pour une cuisine bien organisée · Données enregistrées sur cet appareil</footer>
 
   <dialog id="productDialog">
     <form method="dialog" id="productForm" class="dialog-form">
-      <div class="dialog-heading"><div><p class="eyebrow">TON INVENTAIRE</p><h2 id="productDialogTitle">Ajouter un produit</h2></div><button class="icon-btn" value="cancel" aria-label="Fermer">✕</button></div>
+      <div class="dialog-heading"><div><p class="eyebrow">TON INVENTAIRE</p><h2 id="productDialogTitle">Ajouter un produit</h2></div><button type="button" class="icon-btn" data-close aria-label="Fermer">✕</button></div>
       <input type="hidden" id="productId">
       <label>Nom du produit<input id="productName" required maxlength="90" placeholder="Ex. : Lait demi-écrémé"></label>
       <label>Catégorie<select id="productCategory"></select></label>
       <label>Photo (URL)<input id="productImage" type="url" placeholder="https://…"></label>
       <div class="form-row"><label>Date d’achat<input id="productDate" type="date"></label><label class="check-label"><input id="productInStock" type="checkbox"> En stock</label></div>
-      <div class="dialog-actions"><button type="button" class="secondary-btn" id="deleteProductBtn">Supprimer</button><button type="submit" class="primary-btn">Enregistrer</button></div>
+      <div class="dialog-actions"><button type="button" class="secondary-btn" id="deleteProductBtn">Supprimer</button><span class="right-actions"><button type="button" class="secondary-btn" data-close>Annuler</button><button type="submit" class="primary-btn">Enregistrer</button></span></div>
     </form>
   </dialog>
 
   <dialog id="recipeDialog">
     <form method="dialog" id="recipeForm" class="dialog-form">
-      <div class="dialog-heading"><div><p class="eyebrow">MES PETITS PLATS</p><h2 id="recipeDialogTitle">Nouvelle recette</h2></div><button class="icon-btn" value="cancel" aria-label="Fermer">✕</button></div>
+      <div class="dialog-heading"><div><p class="eyebrow">MES PETITS PLATS</p><h2 id="recipeDialogTitle">Nouvelle recette</h2></div><button type="button" class="icon-btn" data-close aria-label="Fermer">✕</button></div>
       <input type="hidden" id="recipeId">
       <label>Nom de la recette<input id="recipeName" required maxlength="80" placeholder="Ex. : Burritos"></label>
       <label>Ingrédients<select id="recipeIngredients" multiple size="7"></select><small class="field-help">Sur ordinateur : Ctrl/Cmd pour sélectionner plusieurs ingrédients. Sur mobile : sélection multiple selon le navigateur.</small></label>
-      <div class="dialog-actions"><button type="button" class="secondary-btn" id="deleteRecipeBtn">Supprimer</button><button type="submit" class="primary-btn">Enregistrer</button></div>
+      <div class="dialog-actions"><button type="button" class="secondary-btn" id="deleteRecipeBtn">Supprimer</button><span class="right-actions"><button type="button" class="secondary-btn" data-close>Annuler</button><button type="submit" class="primary-btn">Enregistrer</button></span></div>
     </form>
   </dialog>
 
   <dialog id="newListDialog">
     <form method="dialog" id="newListForm" class="dialog-form">
-      <div class="dialog-heading"><h2>Créer une liste</h2><button class="icon-btn" value="cancel" aria-label="Fermer">✕</button></div>
+      <div class="dialog-heading"><h2>Créer une liste</h2><button type="button" class="icon-btn" data-close aria-label="Fermer">✕</button></div>
       <label>Nom de la liste<input id="newListName" required maxlength="80" placeholder="Ex. : Courses du week-end"></label>
-      <div class="dialog-actions"><span></span><button type="submit" class="primary-btn">Créer</button></div>
+      <div class="dialog-actions"><span></span><span class="right-actions"><button type="button" class="secondary-btn" data-close>Annuler</button><button type="submit" class="primary-btn">Créer</button></span></div>
     </form>
   </dialog>
 

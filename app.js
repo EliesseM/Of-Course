@@ -1,5 +1,13 @@
 (() => {
   "use strict";
+  // Retire les paramètres de suivi (utm_source=chatgpt.com…) de la barre d'adresse.
+  const clean=new URL(location.href);
+  [...clean.searchParams.keys()].filter(k=>k.startsWith("utm_")).forEach(k=>clean.searchParams.delete(k));
+  if(clean.href!==location.href)history.replaceState(null,"",clean.href);
+  const errors=[];
+  const logError=m=>{errors.push(String(m).slice(0,200));if(errors.length>5)errors.shift();};
+  addEventListener("error",e=>logError(e.message));
+  addEventListener("unhandledrejection",e=>logError(e.reason));
   const KEY = "of-course-v1";
   const CATEGORIES = ["Fruits et légumes","Produits laitiers","Viandes et poissons","Épicerie salée","Épicerie sucrée","Pain et céréales","Boissons","Surgelés","Hygiène et entretien","Autre"];
   const EMOJI = {"Fruits et légumes":"🥕","Produits laitiers":"🧀","Viandes et poissons":"🥩","Épicerie salée":"🥫","Épicerie sucrée":"🍪","Pain et céréales":"🥖","Boissons":"🥤","Surgelés":"🧊","Hygiène et entretien":"🧼","Autre":"🛒"};
@@ -103,20 +111,45 @@
     if(p&&checked){p.inStock=true;p.purchaseDate=today();}
     save();if(checked)toast(`${p?.name||"Produit"} ajouté au stock !`);
   }
-  async function searchOFF(term){
-    const status=$("catalogStatus"),results=$("catalogResults");
-    if(!term.trim()){status.textContent="Saisis un nom de produit ou un code-barres.";return;}
-    status.textContent="Recherche en cours…";results.innerHTML="";
+  const cache=new Map(); let searchTimes=[], searchTimer, searchId=0;
+  const brandOf=p=>Array.isArray(p.brands)?p.brands.join(", "):(p.brands||"");
+  const imageOf=p=>p.image_front_small_url||p.image_front_url||p.image_url||"";
+  async function fetchSearch(q){
+    searchTimes=searchTimes.filter(t=>Date.now()-t<60000);
+    if(searchTimes.length>=10)throw new Error("limit");
+    searchTimes.push(Date.now());
+    const params=new URLSearchParams({q,langs:"fr",page_size:"30",fields:"code,product_name,product_name_fr,brands,image_front_small_url,image_front_url,image_url,categories,categories_tags"});
+    const res=await fetch("https://search.openfoodfacts.org/search?"+params);
+    if(!res.ok)throw new Error("api");
+    return (await res.json()).hits||[];
+  }
+  async function searchOFF(raw){
+    clearTimeout(searchTimer);
+    const status=$("catalogStatus"),results=$("catalogResults"),id=++searchId;
+    const term=raw.replace(/[^\p{L}\p{N}\s'’-]/gu," ").trim().toLocaleLowerCase("fr");
+    results.innerHTML="";results._offProducts=[];
+    if(term.length<3){status.textContent="Saisis au moins 3 lettres.";return;}
+    status.textContent="Recherche en cours…";
     try{
-      // Legacy full-text endpoint: OFF v2 structured search does not support free-text search.
-      const url=`https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(term)}&search_simple=1&action=process&json=1&page_size=24&lc=fr&fields=code,product_name,brands,image_front_url,image_url,categories`;
-      const res=await fetch(url,{headers:{"Accept":"application/json"}});if(!res.ok)throw new Error("Réponse API indisponible");
-      const data=await res.json(),products=(data.products||[]).filter(p=>p.product_name);
-      if(!products.length){status.textContent="Aucun résultat. Essaie un autre terme ou ajoute le produit manuellement.";return;}
-      status.textContent=`${products.length} résultat(s) trouvé(s) · Open Food Facts`;
-      results.innerHTML=products.map((p,i)=>{const img=p.image_front_url||p.image_url||"",name=p.product_name,brand=p.brands||"",category=categoryFor(p);return `<article class="product-card" data-off="${i}"><div class="product-photo">${img?`<img loading="lazy" src="${esc(img)}" alt="${esc(name)}">`:`<span class="fallback">${EMOJI[category]||"🛒"}</span>`}</div><div class="product-name">${esc(name)}</div><p class="product-meta">${esc(brand||category)}</p><button class="secondary-btn" style="width:100%;margin-top:9px" data-import="${i}">＋ Ajouter</button></article>`;}).join("");
+      let hits=cache.get(term);
+      if(!hits){
+        hits=await fetchSearch(`${term} countries_tags:"en:france"`);
+        if(!hits.length)hits=await fetchSearch(term);
+        cache.set(term,hits);
+      }
+      if(id!==searchId)return;
+      // Les noms qui commencent par le mot cherché passent en premier.
+      const rank=p=>{const n=p.product_name.toLocaleLowerCase("fr");return n.startsWith(term)?0:n.includes(term)?1:2;};
+      const products=hits.map(p=>({...p,product_name:p.product_name_fr||p.product_name,brands:brandOf(p),categories:[].concat(p.categories||[],p.categories_tags||[]).join(",")})).filter(p=>p.product_name).sort((x,y)=>rank(x)-rank(y)||!imageOf(x)-!imageOf(y));
+      if(!products.length){status.textContent="Aucun résultat. Essaie un autre mot ou ajoute le produit manuellement.";return;}
+      status.textContent=`${products.length} résultat(s) · Open Food Facts`;
+      results.innerHTML=products.map((p,i)=>{const img=imageOf(p),category=categoryFor(p);return `<article class="product-card"><div class="product-photo">${img?`<img loading="lazy" src="${esc(img)}" alt="${esc(p.product_name)}">`:`<span class="fallback">${EMOJI[category]||"🛒"}</span>`}</div><div class="product-name">${esc(p.product_name)}</div><p class="product-meta">${esc(p.brands||category)}</p><button class="secondary-btn" style="width:100%;margin-top:9px" data-import="${i}">＋ Ajouter</button></article>`;}).join("");
       results._offProducts=products;
-    }catch(e){status.textContent="Impossible de joindre Open Food Facts. Vérifie ta connexion puis réessaie.";}
+    }catch(e){
+      if(id!==searchId)return;
+      status.textContent=e.message==="limit"?"Trop de recherches d’affilée. Réessaie dans une minute.":"Open Food Facts ne répond pas. Vérifie ta connexion ou réessaie dans un instant.";
+      logError("Recherche : "+e.message);
+    }
   }
   async function lookupBarcode(code){
     code=String(code||"").replace(/\D/g,"");if(code.length<8){toast("Code-barres invalide.");return;}
@@ -139,6 +172,7 @@
     try{
       const detector=new BarcodeDetector({formats:["ean_13","ean_8","upc_a","upc_e"]});
       stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});
+      if($("scannerPanel").classList.contains("hidden")){stopScanner();return;}
       const video=$("scannerVideo");video.srcObject=stream;await video.play();scannerActive=true;
       const scan=async()=>{if(!scannerActive)return;try{const codes=await detector.detect(video);if(codes.length){stopScanner();lookupBarcode(codes[0].rawValue);return;}}catch(e){}requestAnimationFrame(scan);};requestAnimationFrame(scan);
     }catch(e){$("scannerHint").textContent="Accès caméra refusé ou indisponible. Saisis le code-barres manuellement.";}
@@ -175,13 +209,19 @@
   $("recipeForm").addEventListener("submit",e=>{e.preventDefault();const id=$("recipeId").value,old=state.recipes.find(r=>r.id===id),data={name:$("recipeName").value.trim(),productIds:Array.from($("recipeIngredients").selectedOptions).map(o=>o.value)};if(!data.name)return;if(old)Object.assign(old,data);else state.recipes.push({id:uid(),...data});$("recipeDialog").close();save();});
   $("deleteRecipeBtn").onclick=()=>{state.recipes=state.recipes.filter(r=>r.id!==$("recipeId").value);$("recipeDialog").close();save();};
   $("catalogSearchBtn").onclick=()=>searchOFF($("catalogSearch").value);
+  $("catalogSearch").addEventListener("input",e=>{clearTimeout(searchTimer);const v=e.target.value;if(v.trim().length>=3)searchTimer=setTimeout(()=>searchOFF(v),900);});
   $("catalogSearch").addEventListener("keydown",e=>{if(e.key==="Enter")searchOFF(e.target.value);});
-  $("catalogResults").addEventListener("click",e=>{const b=e.target.closest("[data-import]");if(!b)return;const p=$("catalogResults")._offProducts?.[Number(b.dataset.import)];if(!p)return;addProduct({name:p.product_name,category:categoryFor(p),image:p.image_front_url||p.image_url||"",inStock:true,purchaseDate:today(),barcode:p.code||"",brand:p.brands||""});b.textContent="✓ Ajouté";b.disabled=true;});
+  $("catalogResults").addEventListener("click",e=>{const b=e.target.closest("[data-import]");if(!b)return;const p=$("catalogResults")._offProducts?.[Number(b.dataset.import)];if(!p)return;addProduct({name:p.product_name,category:categoryFor(p),image:imageOf(p),inStock:true,purchaseDate:today(),barcode:p.code||"",brand:p.brands||""});b.textContent="✓ Ajouté";b.disabled=true;});
   $("scanBtn").onclick=startScanner;$("closeScannerBtn").onclick=()=>{stopScanner();$("scannerPanel").classList.add("hidden");};
   $("barcodeLookupBtn").onclick=()=>lookupBarcode($("barcodeInput").value);
   $("barcodeInput").addEventListener("keydown",e=>{if(e.key==="Enter")lookupBarcode(e.target.value);});
   $("manualCatalogBtn").onclick=()=>{switchTab("inventory");openProduct();};
   $("exportBtn").onclick=()=>{const blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="of-course-sauvegarde.json";a.click();URL.revokeObjectURL(url);toast("Sauvegarde exportée.");};
+  document.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",()=>b.closest("dialog").close()));
+  const reportBody=()=>`${$("reportText").value.trim()}\n\n---\nPage : ${location.origin+location.pathname}\nNavigateur : ${navigator.userAgent}\nErreurs : ${errors.join(" | ")||"aucune"}`;
+  $("reportForm").addEventListener("submit",e=>{e.preventDefault();const q=new URLSearchParams({title:$("reportTitle").value.trim(),body:reportBody()});window.open("https://github.com/eliessem/Of-Course/issues/new?"+q,"_blank","noopener");});
+  $("copyReportBtn").onclick=async()=>{if(!$("reportForm").reportValidity())return;try{await navigator.clipboard.writeText($("reportTitle").value.trim()+"\n\n"+reportBody());toast("Rapport copié.");}catch(e){toast("Copie impossible sur ce navigateur.");}};
+  $("clearReportBtn").onclick=()=>{$("reportForm").reset();switchTab("inventory");};
   renderAll();
   if("serviceWorker" in navigator && location.protocol.startsWith("http"))window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 })();
