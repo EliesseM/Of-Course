@@ -1,0 +1,187 @@
+(() => {
+  "use strict";
+  const KEY = "of-course-v1";
+  const CATEGORIES = ["Fruits et légumes","Produits laitiers","Viandes et poissons","Épicerie salée","Épicerie sucrée","Pain et céréales","Boissons","Surgelés","Hygiène et entretien","Autre"];
+  const EMOJI = {"Fruits et légumes":"🥕","Produits laitiers":"🧀","Viandes et poissons":"🥩","Épicerie salée":"🥫","Épicerie sucrée":"🍪","Pain et céréales":"🥖","Boissons":"🥤","Surgelés":"🧊","Hygiène et entretien":"🧼","Autre":"🛒"};
+  const $ = id => document.getElementById(id);
+  const today = () => new Date().toISOString().slice(0,10);
+  const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36)+Math.random().toString(36).slice(2));
+  let state = loadState(), stockFilter = "all", stream = null, scannerActive = false, toastTimer;
+
+  function blankState(){return {products:[],lists:[{id:uid(),name:"Mes courses",items:[]}],activeList:null,recipes:[]};}
+  function loadState(){
+    try { const s=JSON.parse(localStorage.getItem(KEY)); if(s&&Array.isArray(s.products)&&Array.isArray(s.lists)){if(!s.lists.length)s.lists=[{id:uid(),name:"Mes courses",items:[]}];return s;} } catch(e){}
+    const s=blankState();s.activeList=s.lists[0].id;return s;
+  }
+  function save(){localStorage.setItem(KEY,JSON.stringify(state));renderAll();}
+  function esc(v=""){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+  function toast(msg){const el=$("toast");el.textContent=msg;el.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove("show"),2600);}
+  function productById(id){return state.products.find(p=>p.id===id);}
+  function activeList(){return state.lists.find(l=>l.id===state.activeList)||state.lists[0];}
+  function categoryFor(product){
+    const c=(product.categories||"").toLowerCase();
+    if(/milk|dairy|cheese|cream|yogurt|lait|fromage|crème|yaourt/.test(c))return "Produits laitiers";
+    if(/fruit|vegetable|plant|legume|fruit|légume/.test(c))return "Fruits et légumes";
+    if(/meat|fish|poultry|viande|poisson|charcuterie/.test(c))return "Viandes et poissons";
+    if(/beverage|drink|boisson|water|juice/.test(c))return "Boissons";
+    if(/bread|cereal|pasta|rice|pain|céréale|pâte|riz/.test(c))return "Pain et céréales";
+    if(/frozen|surgelé/.test(c))return "Surgelés";
+    if(/sweet|chocolate|biscuit|confectionery|sucré|chocolat|biscuit/.test(c))return "Épicerie sucrée";
+    if(/canned|sauce|salt|soup|conserve|sauce|salé/.test(c))return "Épicerie salée";
+    return "Autre";
+  }
+  function addProduct(p){
+    const exists=state.products.find(x=>x.barcode&&p.barcode&&x.barcode===p.barcode);
+    if(exists){Object.assign(exists,p);save();toast("Produit déjà présent : fiche actualisée.");return exists;}
+    const product={id:uid(),name:p.name.trim(),category:p.category||"Autre",image:p.image||"",inStock:!!p.inStock,purchaseDate:p.purchaseDate||"",barcode:p.barcode||"",brand:p.brand||""};
+    state.products.push(product);save();toast("Produit ajouté à ton inventaire 🧡");return product;
+  }
+  function productCard(p){
+    return `<article class="product-card ${p.inStock?"":"out"}" data-product="${esc(p.id)}" tabindex="0" role="button" aria-label="${esc(p.name)} : ${p.inStock?"en stock":"manquant"}. Cliquer pour changer le stock">
+      <div class="product-photo">${p.image?`<img loading="lazy" src="${esc(p.image)}" alt="${esc(p.name)}" onerror="this.remove();this.parentElement.insertAdjacentHTML('beforeend','<span class=&quot;fallback&quot;>🛒</span>')">`:`<span class="fallback">${EMOJI[p.category]||"🛒"}</span>`}<span class="stock-dot">${p.inStock?"✓ En stock":"À acheter"}</span></div>
+      <button class="card-edit" data-edit="${esc(p.id)}" aria-label="Modifier ${esc(p.name)}">✎</button>
+      <div class="product-name">${esc(p.name)}</div><p class="product-meta">${esc(p.category)}</p>
+      ${p.purchaseDate?`<p class="product-date">Acheté le ${formatDate(p.purchaseDate)}</p>`:""}
+    </article>`;
+  }
+  function formatDate(s){if(!s)return "";const [y,m,d]=s.split("-");return `${d}/${m}/${y}`;}
+  function renderInventory(){
+    const q=$("inventorySearch").value.trim().toLocaleLowerCase("fr"),cat=$("categoryFilter").value;
+    const products=state.products.filter(p=>(stockFilter==="all"||(stockFilter==="in"?p.inStock:!p.inStock))&&(!cat||p.category===cat)&&(!q||p.name.toLocaleLowerCase("fr").includes(q)));
+    $("inventoryGrid").innerHTML=products.map(productCard).join("");
+    $("inventoryEmpty").classList.toggle("hidden",products.length>0);
+    $("inventoryGrid").classList.toggle("hidden",products.length===0);
+  }
+  function renderStats(){
+    $("statIn").textContent=state.products.filter(p=>p.inStock).length;
+    $("statOut").textContent=state.products.filter(p=>!p.inStock).length;
+    const list=activeList();$("statList").textContent=list?list.items.filter(i=>!i.done).length:0;
+  }
+  function renderSelects(){
+    $("categoryFilter").innerHTML='<option value="">Toutes les catégories</option>'+CATEGORIES.map(c=>`<option>${esc(c)}</option>`).join("");
+    $("productCategory").innerHTML=CATEGORIES.map(c=>`<option>${esc(c)}</option>`).join("");
+    $("shoppingProductSelect").innerHTML='<option value="">Choisir un produit…</option>'+state.products.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}${p.inStock?"":" · manquant"}</option>`).join("");
+    $("listSelect").innerHTML=state.lists.map(l=>`<option value="${esc(l.id)}">${esc(l.name)}</option>`).join("");
+    if(activeList())$("listSelect").value=activeList().id;
+    $("recipeIngredients").innerHTML=state.products.slice().sort((a,b)=>a.name.localeCompare(b.name,"fr")).map(p=>`<option value="${esc(p.id)}">${esc(p.name)}${p.inStock?"":" (manquant)"}</option>`).join("");
+  }
+  function renderShopping(){
+    const l=activeList();if(!l)return;
+    const pending=l.items.filter(i=>!i.done).length,done=l.items.length-pending,pct=l.items.length?Math.round(done/l.items.length*100):0;
+    $("progressText").textContent=`${done} / ${l.items.length} achetés`;$("progressPercent").textContent=pct+" %";$("progressBar").style.width=pct+"%";
+    $("shoppingItems").innerHTML=l.items.map(i=>{const p=productById(i.productId);return `<div class="shopping-item ${i.done?"done":""}"><input type="checkbox" data-check="${esc(i.id)}" ${i.done?"checked":""} aria-label="Marquer ${esc(p?.name||i.name)} comme acheté">${p?.image?`<img src="${esc(p.image)}" alt="">`:`<span style="font-size:27px">${EMOJI[p?.category]||"🛒"}</span>`}<span class="item-name">${esc(p?.name||i.name)}</span><button class="remove-item" data-remove="${esc(i.id)}" aria-label="Retirer de la liste">×</button></div>`;}).join("");
+    $("shoppingEmpty").classList.toggle("hidden",l.items.length>0);$("shoppingItems").classList.toggle("hidden",!l.items.length);
+  }
+  function renderRecipes(){
+    $("recipeGrid").innerHTML=state.recipes.map(r=>{
+      const ps=r.productIds.map(productById).filter(Boolean),missing=ps.filter(p=>!p.inStock).length;
+      return `<article class="recipe-card"><h3>🍽️ ${esc(r.name)}</h3><p>${ps.length} ingrédient${ps.length>1?"s":""} · ${missing?missing+" manquant"+(missing>1?"s":""):"Tout est disponible"}</p><div class="recipe-actions"><button class="secondary-btn" data-recipe-edit="${esc(r.id)}">Modifier</button><button class="primary-btn" data-recipe-list="${esc(r.id)}">Faire les courses</button></div></article>`;
+    }).join("");
+    $("recipesEmpty").classList.toggle("hidden",state.recipes.length>0);
+    $("recipeGrid").classList.toggle("hidden",!state.recipes.length);
+  }
+  function renderAll(){renderSelects();renderInventory();renderShopping();renderRecipes();renderStats();}
+  function openProduct(p){
+    $("productDialogTitle").textContent=p?"Modifier le produit":"Ajouter un produit";
+    $("productId").value=p?.id||"";$("productName").value=p?.name||"";$("productCategory").value=p?.category||"Autre";
+    $("productImage").value=p?.image||"";$("productDate").value=p?.purchaseDate||"";$("productInStock").checked=p?p.inStock:true;
+    $("deleteProductBtn").classList.toggle("hidden",!p);$("productDialog").showModal();
+  }
+  function switchTab(tab){
+    document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
+    document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active",v.id==="view-"+tab));
+    if(tab==="catalog")$("catalogSearch").focus({preventScroll:true});
+  }
+  function addToList(productId,list=activeList()){
+    if(!productId||!list)return;
+    if(!list.items.some(i=>i.productId===productId&&!i.done))list.items.push({id:uid(),productId,done:false});
+    renderAll();toast("Ajouté à la liste de courses.");
+  }
+  function completeShoppingItem(itemId,checked){
+    const l=activeList(),item=l?.items.find(i=>i.id===itemId);if(!item)return;
+    item.done=checked;const p=productById(item.productId);
+    if(p&&checked){p.inStock=true;p.purchaseDate=today();}
+    save();if(checked)toast(`${p?.name||"Produit"} ajouté au stock !`);
+  }
+  async function searchOFF(term){
+    const status=$("catalogStatus"),results=$("catalogResults");
+    if(!term.trim()){status.textContent="Saisis un nom de produit ou un code-barres.";return;}
+    status.textContent="Recherche en cours…";results.innerHTML="";
+    try{
+      // Legacy full-text endpoint: OFF v2 structured search does not support free-text search.
+      const url=`https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(term)}&search_simple=1&action=process&json=1&page_size=24&lc=fr&fields=code,product_name,brands,image_front_url,image_url,categories`;
+      const res=await fetch(url,{headers:{"Accept":"application/json"}});if(!res.ok)throw new Error("Réponse API indisponible");
+      const data=await res.json(),products=(data.products||[]).filter(p=>p.product_name);
+      if(!products.length){status.textContent="Aucun résultat. Essaie un autre terme ou ajoute le produit manuellement.";return;}
+      status.textContent=`${products.length} résultat(s) trouvé(s) · Open Food Facts`;
+      results.innerHTML=products.map((p,i)=>{const img=p.image_front_url||p.image_url||"",name=p.product_name,brand=p.brands||"",category=categoryFor(p);return `<article class="product-card" data-off="${i}"><div class="product-photo">${img?`<img loading="lazy" src="${esc(img)}" alt="${esc(name)}">`:`<span class="fallback">${EMOJI[category]||"🛒"}</span>`}</div><div class="product-name">${esc(name)}</div><p class="product-meta">${esc(brand||category)}</p><button class="secondary-btn" style="width:100%;margin-top:9px" data-import="${i}">＋ Ajouter</button></article>`;}).join("");
+      results._offProducts=products;
+    }catch(e){status.textContent="Impossible de joindre Open Food Facts. Vérifie ta connexion puis réessaie.";}
+  }
+  async function lookupBarcode(code){
+    code=String(code||"").replace(/\D/g,"");if(code.length<8){toast("Code-barres invalide.");return;}
+    $("catalogStatus").textContent="Recherche du code-barres…";
+    try{
+      const res=await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=code,product_name,brands,image_front_url,image_url,categories`);
+      if(!res.ok)throw new Error();
+      const data=await res.json();if(data.status!==1||!data.product?.product_name){$("catalogStatus").textContent="Produit introuvable dans Open Food Facts. Tu peux l’ajouter manuellement.";return;}
+      const p=data.product;showOFFProduct(p);$("catalogStatus").textContent="Produit trouvé ! Vérifie les informations puis ajoute-le.";
+    }catch(e){$("catalogStatus").textContent="Erreur lors de la recherche du code-barres.";}
+  }
+  function showOFFProduct(p){
+    const img=p.image_front_url||p.image_url||"",category=categoryFor(p);
+    $("catalogResults").innerHTML=`<article class="product-card"><div class="product-photo">${img?`<img src="${esc(img)}" alt="${esc(p.product_name)}">`:`<span class="fallback">${EMOJI[category]||"🛒"}</span>`}</div><div class="product-name">${esc(p.product_name)}</div><p class="product-meta">${esc(p.brands||category)} · ${esc(p.code||"")}</p><button class="primary-btn" style="width:100%;margin-top:9px" id="importBarcodeResult">Ajouter à mon inventaire</button></article>`;
+    $("importBarcodeResult").addEventListener("click",()=>{addProduct({name:p.product_name,category,image:img,inStock:true,purchaseDate:today(),barcode:p.code||"",brand:p.brands||""});$("catalogResults").innerHTML="";});
+  }
+  async function startScanner(){
+    $("scannerPanel").classList.remove("hidden");$("scannerHint").textContent="";
+    if(!("BarcodeDetector" in window)){ $("scannerHint").textContent="Le scan caméra n’est pas pris en charge par ce navigateur. Saisis le code-barres ci-dessous ou utilise Chrome sur Android.";return;}
+    try{
+      const detector=new BarcodeDetector({formats:["ean_13","ean_8","upc_a","upc_e"]});
+      stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});
+      const video=$("scannerVideo");video.srcObject=stream;await video.play();scannerActive=true;
+      const scan=async()=>{if(!scannerActive)return;try{const codes=await detector.detect(video);if(codes.length){stopScanner();lookupBarcode(codes[0].rawValue);return;}}catch(e){}requestAnimationFrame(scan);};requestAnimationFrame(scan);
+    }catch(e){$("scannerHint").textContent="Accès caméra refusé ou indisponible. Saisis le code-barres manuellement.";}
+  }
+  function stopScanner(){scannerActive=false;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}$("scannerVideo").srcObject=null;}
+  function openRecipe(r){
+    $("recipeDialogTitle").textContent=r?"Modifier la recette":"Nouvelle recette";$("recipeId").value=r?.id||"";$("recipeName").value=r?.name||"";
+    const sel=$("recipeIngredients");Array.from(sel.options).forEach(o=>o.selected=!!r?.productIds.includes(o.value));
+    $("deleteRecipeBtn").classList.toggle("hidden",!r);$("recipeDialog").showModal();
+  }
+
+  document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>switchTab(b.dataset.tab)));
+  $("addProductBtn").onclick=$("emptyAddBtn").onclick=()=>openProduct();
+  $("inventorySearch").addEventListener("input",renderInventory);$("categoryFilter").addEventListener("change",renderInventory);
+  $("stockFilters").addEventListener("click",e=>{const b=e.target.closest("[data-stock]");if(!b)return;stockFilter=b.dataset.stock;document.querySelectorAll("#stockFilters .pill").forEach(x=>x.classList.toggle("active",x===b));renderInventory();});
+  $("inventoryGrid").addEventListener("click",e=>{
+    const edit=e.target.closest("[data-edit]");if(edit){e.stopPropagation();openProduct(productById(edit.dataset.edit));return;}
+    const card=e.target.closest("[data-product]");if(card){const p=productById(card.dataset.product);if(p){p.inStock=!p.inStock;if(!p.inStock)p.purchaseDate="";save();toast(p.inStock?"Produit remis en stock.":"Produit marqué comme manquant.");}}
+  });
+  $("inventoryGrid").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches("[data-product]")){e.preventDefault();e.target.click();}});
+  $("productForm").addEventListener("submit",e=>{e.preventDefault();const id=$("productId").value,p=productById(id);const data={name:$("productName").value.trim(),category:$("productCategory").value,image:$("productImage").value.trim(),inStock:$("productInStock").checked,purchaseDate:$("productDate").value,barcode:p?.barcode||"",brand:p?.brand||""};if(!data.name)return;if(p)Object.assign(p,data);else addProduct(data);$("productDialog").close();save();});
+  $("deleteProductBtn").onclick=()=>{const id=$("productId").value;state.products=state.products.filter(p=>p.id!==id);state.lists.forEach(l=>l.items=l.items.filter(i=>i.productId!==id));state.recipes.forEach(r=>r.productIds=r.productIds.filter(x=>x!==id));$("productDialog").close();save();toast("Produit supprimé.");};
+  $("newListBtn").onclick=()=>$("newListDialog").showModal();
+  $("newListForm").addEventListener("submit",e=>{e.preventDefault();const name=$("newListName").value.trim();if(!name)return;const l={id:uid(),name,items:[]};state.lists.push(l);state.activeList=l.id;$("newListName").value="";$("newListDialog").close();save();});
+  $("listSelect").onchange=e=>{state.activeList=e.target.value;renderAll();};
+  $("addToListBtn").onclick=()=>{const id=$("shoppingProductSelect").value;if(!id){toast("Choisis un produit.");return;}addToList(id);};
+  $("shoppingItems").addEventListener("change",e=>{if(e.target.matches("[data-check]"))completeShoppingItem(e.target.dataset.check,e.target.checked);});
+  $("shoppingItems").addEventListener("click",e=>{const b=e.target.closest("[data-remove]");if(b){const l=activeList();l.items=l.items.filter(i=>i.id!==b.dataset.remove);save();}});
+  $("newRecipeBtn").onclick=()=>openRecipe();
+  $("recipeGrid").addEventListener("click",e=>{
+    const edit=e.target.closest("[data-recipe-edit]");if(edit){openRecipe(state.recipes.find(r=>r.id===edit.dataset.recipeEdit));return;}
+    const make=e.target.closest("[data-recipe-list]");if(make){const r=state.recipes.find(x=>x.id===make.dataset.recipeList);if(!r)return;const missing=r.productIds.map(productById).filter(p=>p&&!p.inStock);if(!missing.length){toast("Tous les ingrédients sont déjà en stock !");return;}const l=activeList();missing.forEach(p=>{if(!l.items.some(i=>i.productId===p.id&&!i.done))l.items.push({id:uid(),productId:p.id,done:false});});save();switchTab("shopping");toast(`${missing.length} ingrédient(s) ajouté(s) à la liste.`);}
+  });
+  $("recipeForm").addEventListener("submit",e=>{e.preventDefault();const id=$("recipeId").value,old=state.recipes.find(r=>r.id===id),data={name:$("recipeName").value.trim(),productIds:Array.from($("recipeIngredients").selectedOptions).map(o=>o.value)};if(!data.name)return;if(old)Object.assign(old,data);else state.recipes.push({id:uid(),...data});$("recipeDialog").close();save();});
+  $("deleteRecipeBtn").onclick=()=>{state.recipes=state.recipes.filter(r=>r.id!==$("recipeId").value);$("recipeDialog").close();save();};
+  $("catalogSearchBtn").onclick=()=>searchOFF($("catalogSearch").value);
+  $("catalogSearch").addEventListener("keydown",e=>{if(e.key==="Enter")searchOFF(e.target.value);});
+  $("catalogResults").addEventListener("click",e=>{const b=e.target.closest("[data-import]");if(!b)return;const p=$("catalogResults")._offProducts?.[Number(b.dataset.import)];if(!p)return;addProduct({name:p.product_name,category:categoryFor(p),image:p.image_front_url||p.image_url||"",inStock:true,purchaseDate:today(),barcode:p.code||"",brand:p.brands||""});b.textContent="✓ Ajouté";b.disabled=true;});
+  $("scanBtn").onclick=startScanner;$("closeScannerBtn").onclick=()=>{stopScanner();$("scannerPanel").classList.add("hidden");};
+  $("barcodeLookupBtn").onclick=()=>lookupBarcode($("barcodeInput").value);
+  $("barcodeInput").addEventListener("keydown",e=>{if(e.key==="Enter")lookupBarcode(e.target.value);});
+  $("manualCatalogBtn").onclick=()=>{switchTab("inventory");openProduct();};
+  $("exportBtn").onclick=()=>{const blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="of-course-sauvegarde.json";a.click();URL.revokeObjectURL(url);toast("Sauvegarde exportée.");};
+  renderAll();
+  if("serviceWorker" in navigator && location.protocol.startsWith("http"))window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+})();

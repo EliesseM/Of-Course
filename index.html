@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6a66b">
+  <meta name="description" content="Of Course — inventaire de cuisine, courses et recettes.">
+  <title>Of Course</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="Of Course, accueil"><span class="brand-icon">🛒</span><span>Of Course</span></a>
+    <button class="icon-btn" id="exportBtn" title="Exporter une sauvegarde" aria-label="Exporter une sauvegarde">⬇</button>
+  </header>
+
+  <main class="app-shell">
+    <section class="hero">
+      <div>
+        <p class="eyebrow">MA CUISINE, BIEN ORGANISÉE</p>
+        <h1>Bonjour ! <span>Qu’est-ce qu’on a ?</span></h1>
+        <p class="hero-copy">Garde un œil sur tes placards et prépare tes prochaines courses.</p>
+      </div>
+      <div class="hero-illustration" aria-hidden="true">🧺</div>
+    </section>
+
+    <section class="stats" aria-label="Résumé de l'inventaire">
+      <article class="stat-card peach"><span>Dans mes placards</span><strong id="statIn">0</strong><small>produits en stock</small></article>
+      <article class="stat-card lilac"><span>À acheter</span><strong id="statOut">0</strong><small>produits manquants</small></article>
+      <article class="stat-card mint"><span>Ma liste</span><strong id="statList">0</strong><small>articles à prendre</small></article>
+    </section>
+
+    <nav class="tabs" aria-label="Navigation principale">
+      <button class="tab active" data-tab="inventory">🏠 <span>Inventaire</span></button>
+      <button class="tab" data-tab="shopping">🛒 <span>Courses</span></button>
+      <button class="tab" data-tab="recipes">🍝 <span>Recettes</span></button>
+      <button class="tab" data-tab="catalog">🔎 <span>Catalogue</span></button>
+    </nav>
+
+    <section class="view active" id="view-inventory">
+      <div class="section-heading">
+        <div><p class="eyebrow">LE TOUR DES PLACARDS</p><h2>Mon inventaire</h2></div>
+        <button class="primary-btn" id="addProductBtn">＋ Ajouter</button>
+      </div>
+      <div class="toolbar">
+        <input id="inventorySearch" type="search" placeholder="Rechercher un produit…" aria-label="Rechercher un produit">
+        <select id="categoryFilter" aria-label="Filtrer par catégorie"><option value="">Toutes les catégories</option></select>
+      </div>
+      <div class="filter-pills" id="stockFilters">
+        <button class="pill active" data-stock="all">Tout</button>
+        <button class="pill" data-stock="in">✓ En stock</button>
+        <button class="pill" data-stock="out">À acheter</button>
+      </div>
+      <div class="product-grid" id="inventoryGrid"></div>
+      <div class="empty-state hidden" id="inventoryEmpty"><span>🪴</span><h3>Rien par ici pour le moment</h3><p>Ajoute tes premiers produits pour commencer ton inventaire.</p><button class="primary-btn" id="emptyAddBtn">Ajouter un produit</button></div>
+    </section>
+
+    <section class="view" id="view-shopping">
+      <div class="section-heading"><div><p class="eyebrow">PRÊT·E POUR LE MAGASIN ?</p><h2>Ma liste de courses</h2></div><button class="primary-btn" id="newListBtn">＋ Nouvelle liste</button></div>
+      <div class="list-switcher"><label for="listSelect">Liste active</label><select id="listSelect"></select></div>
+      <div class="add-to-list">
+        <select id="shoppingProductSelect" aria-label="Choisir un produit à ajouter"></select>
+        <button class="secondary-btn" id="addToListBtn">Ajouter à la liste</button>
+      </div>
+      <div class="shopping-progress"><div class="progress-label"><strong id="progressText">0 / 0 achetés</strong><span id="progressPercent">0 %</span></div><div class="progress-track"><div id="progressBar"></div></div></div>
+      <div id="shoppingItems" class="shopping-items"></div>
+      <div class="empty-state hidden" id="shoppingEmpty"><span>🛍️</span><h3>Ta liste est vide</h3><p>Ajoute des produits ou crée ta liste depuis une recette.</p></div>
+    </section>
+
+    <section class="view" id="view-recipes">
+      <div class="section-heading"><div><p class="eyebrow">ON MANGE QUOI ?</p><h2>Mes recettes</h2></div><button class="primary-btn" id="newRecipeBtn">＋ Recette</button></div>
+      <p class="muted">Ajoute les ingrédients d’une recette et vérifie instantanément ce qu’il te manque.</p>
+      <div id="recipeGrid" class="recipe-grid"></div>
+      <div class="empty-state hidden" id="recipesEmpty"><span>🍅</span><h3>Aucune recette enregistrée</h3><p>Crée une recette comme « Burritos » et ajoute ses ingrédients.</p></div>
+    </section>
+
+    <section class="view" id="view-catalog">
+      <div class="section-heading"><div><p class="eyebrow">TROUVE TON PRODUIT</p><h2>Catalogue</h2></div></div>
+      <div class="catalog-search">
+        <input id="catalogSearch" type="search" placeholder="Ex. : crème fraîche, lait, tomates…">
+        <button class="primary-btn" id="catalogSearchBtn">Rechercher</button>
+      </div>
+      <div class="catalog-actions">
+        <button class="secondary-btn" id="scanBtn">▦ Scanner un code-barres</button>
+        <button class="secondary-btn" id="manualCatalogBtn">＋ Ajouter manuellement</button>
+      </div>
+      <p class="hint">Recherche alimentée par Open Food Facts. Les résultats dépendent des produits référencés. Le scan utilise la caméra de ton appareil et nécessite HTTPS (GitHub Pages convient).</p>
+      <div id="catalogStatus" class="status-line" role="status"></div>
+      <div id="catalogResults" class="product-grid"></div>
+      <div id="scannerPanel" class="scanner-panel hidden">
+        <div class="scanner-head"><strong>Scanner un code-barres</strong><button class="icon-btn" id="closeScannerBtn" aria-label="Fermer le scanner">✕</button></div>
+        <video id="scannerVideo" playsinline></video>
+        <p class="hint" id="scannerHint">Autorise l’accès à la caméra. Place le code-barres dans le cadre.</p>
+        <div class="scanner-manual"><input id="barcodeInput" inputmode="numeric" placeholder="Ou saisir le code-barres"><button class="secondary-btn" id="barcodeLookupBtn">Chercher</button></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>Fait avec 🧡 pour une cuisine bien organisée · Données enregistrées sur cet appareil</footer>
+
+  <dialog id="productDialog">
+    <form method="dialog" id="productForm" class="dialog-form">
+      <div class="dialog-heading"><div><p class="eyebrow">TON INVENTAIRE</p><h2 id="productDialogTitle">Ajouter un produit</h2></div><button class="icon-btn" value="cancel" aria-label="Fermer">✕</button></div>
+      <input type="hidden" id="productId">
+      <label>Nom du produit<input id="productName" required maxlength="90" placeholder="Ex. : Lait demi-écrémé"></label>
+      <label>Catégorie<select id="productCategory"></select></label>
+      <label>Photo (URL)<input id="productImage" type="url" placeholder="https://…"></label>
+      <div class="form-row"><label>Date d’achat<input id="productDate" type="date"></label><label class="check-label"><input id="productInStock" type="checkbox"> En stock</label></div>
+      <div class="dialog-actions"><button type="button" class="secondary-btn" id="deleteProductBtn">Supprimer</button><button type="submit" class="primary-btn">Enregistrer</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="recipeDialog">
+    <form method="dialog" id="recipeForm" class="dialog-form">
+      <div class="dialog-heading"><div><p class="eyebrow">MES PETITS PLATS</p><h2 id="recipeDialogTitle">Nouvelle recette</h2></div><button class="icon-btn" value="cancel" aria-label="Fermer">✕</button></div>
+      <input type="hidden" id="recipeId">
+      <label>Nom de la recette<input id="recipeName" required maxlength="80" placeholder="Ex. : Burritos"></label>
+      <label>Ingrédients<select id="recipeIngredients" multiple size="7"></select><small class="field-help">Sur ordinateur : Ctrl/Cmd pour sélectionner plusieurs ingrédients. Sur mobile : sélection multiple selon le navigateur.</small></label>
+      <div class="dialog-actions"><button type="button" class="secondary-btn" id="deleteRecipeBtn">Supprimer</button><button type="submit" class="primary-btn">Enregistrer</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="newListDialog">
+    <form method="dialog" id="newListForm" class="dialog-form">
+      <div class="dialog-heading"><h2>Créer une liste</h2><button class="icon-btn" value="cancel" aria-label="Fermer">✕</button></div>
+      <label>Nom de la liste<input id="newListName" required maxlength="80" placeholder="Ex. : Courses du week-end"></label>
+      <div class="dialog-actions"><span></span><button type="submit" class="primary-btn">Créer</button></div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>
