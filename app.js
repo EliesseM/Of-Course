@@ -229,6 +229,23 @@
   $("reportForm").addEventListener("submit",e=>{e.preventDefault();const q=new URLSearchParams({title:$("reportTitle").value.trim(),body:reportBody()});window.open("https://github.com/eliessem/Of-Course/issues/new?"+q,"_blank","noopener");});
   $("copyReportBtn").onclick=async()=>{if(!$("reportForm").reportValidity())return;try{await navigator.clipboard.writeText($("reportTitle").value.trim()+"\n\n"+reportBody());toast("Rapport copié.");}catch(e){toast("Copie impossible sur ce navigateur.");}};
   $("clearReportBtn").onclick=()=>{$("reportForm").reset();switchTab("inventory");};
+  // Partage en .txt : les navigateurs refusent souvent de partager un fichier .json.
+  $("shareBtn").onclick=async()=>{
+    const file=new File([JSON.stringify(state,null,2)],`of-course-${today()}.txt`,{type:"text/plain"});
+    if(!navigator.canShare?.({files:[file]})){$("exportBtn").click();toast("Partage indisponible ici : sauvegarde téléchargée, envoie ce fichier.");return;}
+    try{await navigator.share({files:[file],title:"Sauvegarde Of Course"});}catch(e){if(e.name!=="AbortError")toast("Le partage a échoué.");}
+  };
+  $("importBtn").onclick=()=>$("importFile").click();
+  $("importFile").onchange=async e=>{
+    const file=e.target.files[0];e.target.value="";if(!file)return;
+    try{
+      const s=JSON.parse(await file.text());
+      const ok=Array.isArray(s.products)&&s.products.every(p=>p&&p.id&&typeof p.name==="string")&&Array.isArray(s.lists)&&s.lists.length&&s.lists.every(l=>l&&Array.isArray(l.items))&&Array.isArray(s.recipes)&&s.recipes.every(r=>r&&Array.isArray(r.productIds));
+      if(!ok)throw new Error();
+      if(!confirm("Remplacer tes données actuelles par cette sauvegarde ?"))return;
+      state=s;save();toast("Sauvegarde importée.");
+    }catch(err){toast("Ce fichier n’est pas une sauvegarde Of Course valide.");}
+  };
   renderAll();
   if("serviceWorker" in navigator && location.protocol.startsWith("http"))window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 })();
