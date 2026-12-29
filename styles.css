@@ -16,3 +16,5 @@
 .picker-item{display:flex;align-items:center;gap:10px;text-align:left;padding:7px;border:1px solid var(--line);border-radius:11px;background:white;color:var(--ink);cursor:pointer;font:700 13px 'DM Sans',sans-serif}
 .picker-item img,.picker-item>span:first-child{width:44px;height:44px;object-fit:contain;text-align:center;font-size:26px;flex:none}
 .picker-item small{display:block;color:var(--muted);font-weight:500}
+.ingredient-list{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:13px}
+.ingredient-list li{display:flex;justify-content:space-between;align-items:center;gap:10px}
