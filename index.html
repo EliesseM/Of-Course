@@ -125,7 +125,9 @@
       <input type="hidden" id="recipeId">
       <label>Nom de la recette<input id="recipeName" required maxlength="80" placeholder="Ex. : Burritos"></label>
       <div id="recipePicker"></div>
-      <label>Ingrédients<select id="recipeIngredients" multiple size="7"></select><small class="field-help">Sur ordinateur : Ctrl/Cmd pour sélectionner plusieurs ingrédients. Sur mobile : sélection multiple selon le navigateur.</small></label>
+      <ul id="ingredientList" class="ingredient-list" aria-label="Ingrédients de la recette"></ul>
+      <label>Ajouter un de mes produits<select id="ingredientAdd"></select></label>
+      <select id="recipeIngredients" multiple hidden></select>
       <div class="dialog-actions"><button type="button" class="secondary-btn" id="deleteRecipeBtn">Supprimer</button><span class="right-actions"><button type="button" class="secondary-btn" data-close>Annuler</button><button type="submit" class="primary-btn">Enregistrer</button></span></div>
     </form>
   </dialog>
