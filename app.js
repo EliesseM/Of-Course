@@ -188,11 +188,20 @@
     }catch(e){$("scannerHint").textContent="Accès caméra refusé ou indisponible. Saisis le code-barres manuellement.";}
   }
   function stopScanner(){scannerActive=false;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}$("scannerVideo").srcObject=null;}
+  // Le <select> caché garde la sélection ; la liste visible en est le reflet.
+  function renderIngredients(){
+    const opts=Array.from($("recipeIngredients").options),name=o=>esc(productById(o.value)?.name||o.textContent);
+    $("ingredientList").innerHTML=opts.filter(o=>o.selected).map(o=>`<li><span>${name(o)}</span><button type="button" class="secondary-btn" data-drop="${esc(o.value)}" aria-label="Retirer ${name(o)}">Retirer</button></li>`).join("")||'<li class="muted">Aucun ingrédient pour le moment.</li>';
+    $("ingredientAdd").innerHTML='<option value="">Choisir un produit…</option>'+opts.filter(o=>!o.selected).map(o=>`<option value="${esc(o.value)}">${name(o)}</option>`).join("");
+  }
+  function setIngredient(id,on){const o=Array.from($("recipeIngredients").options).find(x=>x.value===id);if(o)o.selected=on;renderIngredients();}
+  $("ingredientList").addEventListener("click",e=>{const b=e.target.closest("[data-drop]");if(b)setIngredient(b.dataset.drop,false);});
+  $("ingredientAdd").addEventListener("change",e=>setIngredient(e.target.value,true));
   function openRecipe(r){
     resetRecipePicker();
     $("recipeDialogTitle").textContent=r?"Modifier la recette":"Nouvelle recette";$("recipeId").value=r?.id||"";$("recipeName").value=r?.name||"";
     const sel=$("recipeIngredients");Array.from(sel.options).forEach(o=>o.selected=!!r?.productIds.includes(o.value));
-    $("deleteRecipeBtn").classList.toggle("hidden",!r);$("recipeDialog").showModal();
+    renderIngredients();$("deleteRecipeBtn").classList.toggle("hidden",!r);$("recipeDialog").showModal();
   }
 
   document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>switchTab(b.dataset.tab)));
@@ -297,7 +306,7 @@
   const resetRecipePicker=picker("recipePicker",p=>{
     const sel=$("recipeIngredients"),chosen=Array.from(sel.selectedOptions).map(o=>o.value),id=ensureProduct(p).id;
     Array.from(sel.options).forEach(o=>o.selected=o.value===id||chosen.includes(o.value));
-    toast("Ingrédient sélectionné.");
+    renderIngredients();toast("Ingrédient ajouté.");
   },true);
   renderAll();
   if("serviceWorker" in navigator && location.protocol.startsWith("http"))window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
