@@ -62,6 +62,7 @@
     <section class="view" id="view-shopping">
       <div class="section-heading"><div><p class="eyebrow">PRÊT·E POUR LE MAGASIN ?</p><h2>Ma liste de courses</h2></div><button class="primary-btn" id="newListBtn">＋ Nouvelle liste</button></div>
       <div class="list-switcher"><label for="listSelect">Liste active</label><select id="listSelect"></select></div>
+      <div id="shoppingPicker"></div>
       <div class="add-to-list">
         <select id="shoppingProductSelect" aria-label="Choisir un produit à ajouter"></select>
         <button class="secondary-btn" id="addToListBtn">Ajouter à la liste</button>
@@ -91,12 +92,6 @@
       <p class="hint">Recherche alimentée par Open Food Facts. Les résultats dépendent des produits référencés. Le scan utilise la caméra de ton appareil et nécessite HTTPS (GitHub Pages convient).</p>
       <div id="catalogStatus" class="status-line" role="status"></div>
       <div id="catalogResults" class="product-grid"></div>
-      <div id="scannerPanel" class="scanner-panel hidden">
-        <div class="scanner-head"><strong>Scanner un code-barres</strong><button class="icon-btn" id="closeScannerBtn" aria-label="Fermer le scanner">✕</button></div>
-        <video id="scannerVideo" playsinline></video>
-        <p class="hint" id="scannerHint">Autorise l’accès à la caméra. Place le code-barres dans le cadre.</p>
-        <div class="scanner-manual"><input id="barcodeInput" inputmode="numeric" placeholder="Ou saisir le code-barres"><button class="secondary-btn" id="barcodeLookupBtn">Chercher</button></div>
-      </div>
     </section>
     <section class="view" id="view-report">
       <div class="section-heading"><div><p class="eyebrow">UN SOUCI ?</p><h2>Rapport d’erreur</h2></div></div>
@@ -115,6 +110,7 @@
     <form method="dialog" id="productForm" class="dialog-form">
       <div class="dialog-heading"><div><p class="eyebrow">TON INVENTAIRE</p><h2 id="productDialogTitle">Ajouter un produit</h2></div><button type="button" class="icon-btn" data-close aria-label="Fermer">✕</button></div>
       <input type="hidden" id="productId">
+      <div id="productPicker"></div>
       <label>Nom du produit<input id="productName" required maxlength="90" placeholder="Ex. : Lait demi-écrémé"></label>
       <label>Catégorie<select id="productCategory"></select></label>
       <label>Photo (URL)<input id="productImage" type="url" placeholder="https://…"></label>
@@ -128,6 +124,7 @@
       <div class="dialog-heading"><div><p class="eyebrow">MES PETITS PLATS</p><h2 id="recipeDialogTitle">Nouvelle recette</h2></div><button type="button" class="icon-btn" data-close aria-label="Fermer">✕</button></div>
       <input type="hidden" id="recipeId">
       <label>Nom de la recette<input id="recipeName" required maxlength="80" placeholder="Ex. : Burritos"></label>
+      <div id="recipePicker"></div>
       <label>Ingrédients<select id="recipeIngredients" multiple size="7"></select><small class="field-help">Sur ordinateur : Ctrl/Cmd pour sélectionner plusieurs ingrédients. Sur mobile : sélection multiple selon le navigateur.</small></label>
       <div class="dialog-actions"><button type="button" class="secondary-btn" id="deleteRecipeBtn">Supprimer</button><span class="right-actions"><button type="button" class="secondary-btn" data-close>Annuler</button><button type="submit" class="primary-btn">Enregistrer</button></span></div>
     </form>
@@ -139,6 +136,15 @@
       <label>Nom de la liste<input id="newListName" required maxlength="80" placeholder="Ex. : Courses du week-end"></label>
       <div class="dialog-actions"><span></span><span class="right-actions"><button type="button" class="secondary-btn" data-close>Annuler</button><button type="submit" class="primary-btn">Créer</button></span></div>
     </form>
+  </dialog>
+
+  <dialog id="scanDialog">
+    <div class="dialog-form">
+      <div class="dialog-heading"><h2>Scanner un code-barres</h2><button type="button" class="icon-btn" id="closeScannerBtn" aria-label="Fermer le scanner">✕</button></div>
+      <video id="scannerVideo" playsinline muted></video>
+      <p class="hint" id="scannerHint"></p>
+      <div class="scanner-manual"><input id="barcodeInput" inputmode="numeric" placeholder="Ou saisir le code-barres"><button type="button" class="secondary-btn" id="barcodeLookupBtn">Chercher</button></div>
+    </div>
   </dialog>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
