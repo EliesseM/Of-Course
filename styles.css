@@ -10,3 +10,9 @@
 .report-form input,.report-form textarea{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:11px;font:500 14px 'DM Sans',sans-serif;background:white;color:var(--ink);resize:vertical}
 .report-actions{display:flex;flex-wrap:wrap;gap:8px}
 .backup-actions{display:flex;gap:8px}
+.picker-bar{display:flex;gap:8px}
+.picker-bar input{flex:1;min-width:0;padding:11px 12px;border:1px solid var(--line);border-radius:11px;font:500 14px 'DM Sans',sans-serif}
+.picker-results{display:grid;gap:6px;max-height:220px;overflow-y:auto;margin-bottom:8px}
+.picker-item{display:flex;align-items:center;gap:10px;text-align:left;padding:7px;border:1px solid var(--line);border-radius:11px;background:white;color:var(--ink);cursor:pointer;font:700 13px 'DM Sans',sans-serif}
+.picker-item img,.picker-item>span:first-child{width:44px;height:44px;object-fit:contain;text-align:center;font-size:26px;flex:none}
+.picker-item small{display:block;color:var(--muted);font-weight:500}
