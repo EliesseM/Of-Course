@@ -20,7 +20,7 @@
     try { const s=JSON.parse(localStorage.getItem(KEY)); if(s&&Array.isArray(s.products)&&Array.isArray(s.lists)){if(!s.lists.length)s.lists=[{id:uid(),name:"Mes courses",items:[]}];return s;} } catch(e){}
     const s=blankState();s.activeList=s.lists[0].id;return s;
   }
-  function save(){localStorage.setItem(KEY,JSON.stringify(state));renderAll();}
+  function save(){localStorage.setItem(KEY,JSON.stringify(state));renderAll();window.dispatchEvent(new Event("ofc-save"));}
   function esc(v=""){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
   function toast(msg){const el=$("toast");el.textContent=msg;el.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove("show"),2600);}
   function productById(id){return state.products.find(p=>p.id===id);}
@@ -308,6 +308,12 @@
     Array.from(sel.options).forEach(o=>o.selected=o.value===id||chosen.includes(o.value));
     renderIngredients();toast("Ingrédient ajouté.");
   },true);
+  // Point d'entrée pour la synchronisation (sync.js).
+  window.OfCourse={get:()=>state,apply(next){
+    const open=$("recipeDialog").open,chosen=Array.from($("recipeIngredients").selectedOptions,o=>o.value);
+    state=next;localStorage.setItem(KEY,JSON.stringify(state));renderAll();
+    if(open){Array.from($("recipeIngredients").options).forEach(o=>o.selected=chosen.includes(o.value));renderIngredients();}
+  }};
   renderAll();
   if("serviceWorker" in navigator && location.protocol.startsWith("http"))window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 })();
