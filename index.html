@@ -10,11 +10,15 @@
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="stylesheet" href="styles.css">
+  <script>
+    (function(){var t;try{t=localStorage.getItem("of-course-theme")}catch(e){}
+    document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");})();
+  </script>
 </head>
 <body>
   <header class="topbar">
     <a class="brand" href="#" aria-label="Of Course, accueil"><span class="brand-icon">🛒</span><span>Of Course</span></a>
-    <div class="backup-actions"><button class="icon-btn" id="syncBtn" title="Synchroniser avec Google" aria-label="Synchroniser avec Google" hidden>☁️</button><button class="icon-btn" id="exportBtn" title="Exporter une sauvegarde" aria-label="Exporter une sauvegarde">⬇</button><button class="icon-btn" id="shareBtn" title="Partager une sauvegarde" aria-label="Partager une sauvegarde">📤</button><button class="icon-btn" id="importBtn" title="Importer une sauvegarde" aria-label="Importer une sauvegarde">📥</button><input type="file" id="importFile" accept=".json,.txt,application/json,text/plain" hidden></div>
+    <div class="backup-actions"><button class="icon-btn" id="themeBtn"></button><button class="icon-btn" id="syncBtn" title="Synchroniser avec Google" aria-label="Synchroniser avec Google" hidden>☁️</button><button class="icon-btn" id="exportBtn" title="Exporter une sauvegarde" aria-label="Exporter une sauvegarde">⬇</button><button class="icon-btn" id="shareBtn" title="Partager une sauvegarde" aria-label="Partager une sauvegarde">📤</button><button class="icon-btn" id="importBtn" title="Importer une sauvegarde" aria-label="Importer une sauvegarde">📥</button><input type="file" id="importFile" accept=".json,.txt,application/json,text/plain" hidden></div>
   </header>
 
   <main class="app-shell">
@@ -56,6 +60,7 @@
         <button class="pill" data-stock="out">À acheter</button>
       </div>
       <button class="secondary-btn" id="selectBtn">🛒 Sélectionner pour les courses</button>
+      <label class="size-control">Taille <select id="cardSize"><option value="small">Petite</option><option value="medium">Moyenne</option><option value="large">Grande</option></select></label>
       <div class="selection-bar hidden" id="selectionBar">
         <select id="selectionList" aria-label="Liste de courses"></select>
         <button class="primary-btn" id="selectionAddBtn">Ajouter à la liste</button>
