@@ -14,7 +14,7 @@
 <body>
   <header class="topbar">
     <a class="brand" href="#" aria-label="Of Course, accueil"><span class="brand-icon">🛒</span><span>Of Course</span></a>
-    <div class="backup-actions"><button class="icon-btn" id="exportBtn" title="Exporter une sauvegarde" aria-label="Exporter une sauvegarde">⬇</button><button class="icon-btn" id="shareBtn" title="Partager une sauvegarde" aria-label="Partager une sauvegarde">📤</button><button class="icon-btn" id="importBtn" title="Importer une sauvegarde" aria-label="Importer une sauvegarde">📥</button><input type="file" id="importFile" accept=".json,.txt,application/json,text/plain" hidden></div>
+    <div class="backup-actions"><button class="icon-btn" id="syncBtn" title="Synchroniser avec Google" aria-label="Synchroniser avec Google" hidden>☁️</button><button class="icon-btn" id="exportBtn" title="Exporter une sauvegarde" aria-label="Exporter une sauvegarde">⬇</button><button class="icon-btn" id="shareBtn" title="Partager une sauvegarde" aria-label="Partager une sauvegarde">📤</button><button class="icon-btn" id="importBtn" title="Importer une sauvegarde" aria-label="Importer une sauvegarde">📥</button><input type="file" id="importFile" accept=".json,.txt,application/json,text/plain" hidden></div>
   </header>
 
   <main class="app-shell">
@@ -151,5 +151,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="app.js"></script>
+  <script type="module" src="sync.js"></script>
 </body>
 </html>
