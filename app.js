@@ -45,7 +45,7 @@
   }
   function productCard(p){
     return `<article class="product-card ${p.inStock?"":"out"}" data-product="${esc(p.id)}" tabindex="0" role="button" aria-label="${esc(p.name)} : ${p.inStock?"en stock":"manquant"}. Cliquer pour changer le stock">
-      <div class="product-photo">${p.image?`<img loading="lazy" src="${esc(p.image)}" alt="${esc(p.name)}" onerror="this.remove();this.parentElement.insertAdjacentHTML('beforeend','<span class=&quot;fallback&quot;>🛒</span>')">`:`<span class="fallback">${EMOJI[p.category]||"🛒"}</span>`}<span class="stock-dot">${p.inStock?"✓ En stock":"À acheter"}</span></div>
+      <div class="product-photo">${p.image?`<img loading="lazy" src="${esc(p.image.replace(/(openfoodfacts\.org\/.+)\.200\.jpg$/,"$1.400.jpg"))}" alt="${esc(p.name)}" onerror="this.remove();this.parentElement.insertAdjacentHTML('beforeend','<span class=&quot;fallback&quot;>🛒</span>')">`:`<span class="fallback">${EMOJI[p.category]||"🛒"}</span>`}<span class="stock-dot">${p.inStock?"✓ En stock":"À acheter"}</span></div>
       <button class="card-edit" data-edit="${esc(p.id)}" aria-label="Modifier ${esc(p.name)}">✎</button>
       <div class="product-name">${esc(p.name)}</div><p class="product-meta">${esc(p.category)}</p>
       ${p.purchaseDate?`<p class="product-date">Acheté le ${formatDate(p.purchaseDate)}</p>`:""}
@@ -331,6 +331,18 @@
     ids.forEach(id=>{if(!list.items.some(i=>i.productId===id&&!i.done))list.items.push({id:uid(),productId:id,done:false});});
     state.activeList=list.id;selecting=false;selected.clear();save();toast(`${ids.length} produit(s) dans « ${list.name} ».`);
   };
+  const root=document.documentElement,dark=matchMedia("(prefers-color-scheme: dark)");
+  function setTheme(t){
+    root.dataset.theme=t;const label=t==="dark"?"Passer en mode clair":"Passer en mode sombre";
+    $("themeBtn").textContent=t==="dark"?"☀️":"🌙";$("themeBtn").title=label;$("themeBtn").setAttribute("aria-label",label);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content",t==="dark"?"#242027":"#f6a66b");
+  }
+  setTheme(root.dataset.theme||"light");
+  $("themeBtn").onclick=()=>{const t=root.dataset.theme==="dark"?"light":"dark";localStorage.setItem("of-course-theme",t);setTheme(t);};
+  dark.addEventListener?.("change",e=>{if(!localStorage.getItem("of-course-theme"))setTheme(e.matches?"dark":"light");});
+  const setSize=v=>{document.documentElement.dataset.size=v;$("cardSize").value=v;};
+  setSize(localStorage.getItem("of-course-size")||"medium");
+  $("cardSize").onchange=e=>{localStorage.setItem("of-course-size",e.target.value);setSize(e.target.value);};
   renderAll();
   if("serviceWorker" in navigator && location.protocol.startsWith("http"))window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 })();
