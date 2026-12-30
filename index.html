@@ -55,6 +55,12 @@
         <button class="pill" data-stock="in">✓ En stock</button>
         <button class="pill" data-stock="out">À acheter</button>
       </div>
+      <button class="secondary-btn" id="selectBtn">🛒 Sélectionner pour les courses</button>
+      <div class="selection-bar hidden" id="selectionBar">
+        <select id="selectionList" aria-label="Liste de courses"></select>
+        <button class="primary-btn" id="selectionAddBtn">Ajouter à la liste</button>
+        <button class="secondary-btn" id="selectionCancelBtn">Annuler</button>
+      </div>
       <div class="product-grid" id="inventoryGrid"></div>
       <div class="empty-state hidden" id="inventoryEmpty"><span>🪴</span><h3>Rien par ici pour le moment</h3><p>Ajoute tes premiers produits pour commencer ton inventaire.</p><button class="primary-btn" id="emptyAddBtn">Ajouter un produit</button></div>
     </section>
