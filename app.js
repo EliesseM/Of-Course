@@ -124,7 +124,7 @@
     searchTimes=searchTimes.filter(t=>Date.now()-t<60000);
     if(searchTimes.length>=10)throw new Error("limit");
     searchTimes.push(Date.now());
-    const params=new URLSearchParams({search_terms:term,search_simple:"1",action:"process",json:"1",page_size:"30",lc:"fr",cc:"fr",sort_by:"unique_scans_n",fields:"code,product_name,product_name_fr,brands,image_front_small_url,image_front_url,image_url,categories,categories_tags"});
+    const params=new URLSearchParams({search_terms:term,search_simple:"1",action:"process",json:"1",page_size:"90",lc:"fr",cc:"fr",sort_by:"unique_scans_n",fields:"code,product_name,product_name_fr,brands,image_front_small_url,image_front_url,image_url,categories,categories_tags"});
     try{
       const res=await fetch("https://world.openfoodfacts.org/cgi/search.pl?"+params);
       if(!res.ok)throw new Error("HTTP "+res.status);
@@ -136,7 +136,17 @@
       return fetchSearch(term,attempt+1);
     }
   }
+  let catalogPage=1;
+  function hideCatalogPager(){$("catalogPager").classList.add("hidden");}
+  function showCatalogPage(n){
+    const all=$("catalogResults")._offProducts||[],pages=Math.ceil(all.length/18);
+    catalogPage=n;const first=(n-1)*18;
+      $("catalogResults").innerHTML=all.slice(first,first+18).map((p,n)=>{const i=first+n;const img=imageOf(p),category=categoryFor(p);return `<article class="product-card"><div class="product-photo">${img?`<img loading="lazy" src="${esc(img)}" alt="${esc(p.product_name)}">`:`<span class="fallback">${EMOJI[category]||"🛒"}</span>`}</div><div class="product-name">${esc(p.product_name)}</div><p class="product-meta">${esc(p.brands||category)}</p><button class="secondary-btn" style="width:100%;margin-top:9px" data-import="${i}">＋ Ajouter</button></article>`;}).join("");
+    $("catalogPager").classList.toggle("hidden",pages<2);$("catalogPageInfo").textContent=`Page ${n} / ${pages}`;
+    $("catalogPrev").disabled=n===1;$("catalogNext").disabled=n===pages;
+  }
   async function searchOFF(raw){
+    hideCatalogPager();
     clearTimeout(searchTimer);
     const status=$("catalogStatus"),results=$("catalogResults"),id=++searchId;
     const term=raw.replace(/[^\p{L}\p{N}\s'’-]/gu," ").trim().toLocaleLowerCase("fr");
@@ -155,8 +165,7 @@
       const products=hits.map(p=>({...p,product_name:p.product_name_fr||p.product_name,brands:brandOf(p),categories:[].concat(p.categories||[],p.categories_tags||[]).join(",")})).filter(p=>p.product_name).sort((x,y)=>rank(x)-rank(y)||!imageOf(x)-!imageOf(y));
       if(!products.length){status.textContent="Aucun résultat. Essaie un autre mot ou ajoute le produit manuellement.";return;}
       status.textContent=`${products.length} résultat(s) · Open Food Facts`;
-      results.innerHTML=products.map((p,i)=>{const img=imageOf(p),category=categoryFor(p);return `<article class="product-card"><div class="product-photo">${img?`<img loading="lazy" src="${esc(img)}" alt="${esc(p.product_name)}">`:`<span class="fallback">${EMOJI[category]||"🛒"}</span>`}</div><div class="product-name">${esc(p.product_name)}</div><p class="product-meta">${esc(p.brands||category)}</p><button class="secondary-btn" style="width:100%;margin-top:9px" data-import="${i}">＋ Ajouter</button></article>`;}).join("");
-      results._offProducts=products;
+      results._offProducts=products;showCatalogPage(1);
     }catch(e){
       if(id!==searchId)return;
       status.textContent=e.message==="limit"?"Trop de recherches d’affilée. Réessaie dans une minute.":"Open Food Facts ne répond pas. Vérifie ta connexion ou réessaie dans un instant.";
@@ -165,7 +174,7 @@
   }
   async function lookupBarcode(code){
     code=String(code||"").replace(/\D/g,"");if(code.length<8){toast("Code-barres invalide.");return;}
-    $("catalogStatus").textContent="Recherche du code-barres…";
+    hideCatalogPager();$("catalogStatus").textContent="Recherche du code-barres…";
     try{
       const res=await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=code,product_name,brands,image_front_url,image_url,categories`);
       if(!res.ok)throw new Error();
@@ -174,6 +183,7 @@
     }catch(e){$("catalogStatus").textContent="Erreur lors de la recherche du code-barres.";}
   }
   function showOFFProduct(p){
+    hideCatalogPager();
     const img=p.image_front_url||p.image_url||"",category=categoryFor(p);
     $("catalogResults").innerHTML=`<article class="product-card"><div class="product-photo">${img?`<img src="${esc(img)}" alt="${esc(p.product_name)}">`:`<span class="fallback">${EMOJI[category]||"🛒"}</span>`}</div><div class="product-name">${esc(p.product_name)}</div><p class="product-meta">${esc(p.brands||category)} · ${esc(p.code||"")}</p><button class="primary-btn" style="width:100%;margin-top:9px" id="importBarcodeResult">Ajouter à mon inventaire</button></article>`;
     $("importBarcodeResult").addEventListener("click",()=>{addProduct({name:p.product_name,category,image:img,inStock:true,purchaseDate:today(),barcode:p.code||"",brand:p.brands||""});$("catalogResults").innerHTML="";});
@@ -431,6 +441,8 @@
       state.lists=state.lists.filter(l=>!sources.includes(l));save();toast(`Listes réunies dans « ${target.name} ».`);
     }});
   };
+  const turnCatalog=d=>{showCatalogPage(catalogPage+d);$("catalogStatus").scrollIntoView?.({block:"start"});};
+  $("catalogPrev").onclick=()=>turnCatalog(-1);$("catalogNext").onclick=()=>turnCatalog(1);
   renderAll();fillImages();
   if("serviceWorker" in navigator && location.protocol.startsWith("http"))window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 })();
