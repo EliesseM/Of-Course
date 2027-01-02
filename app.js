@@ -402,11 +402,17 @@
     fillList(()=>activeList(),ids.map(productById).filter(Boolean));
   }});
   $("renameListBtn").onclick=()=>ask({title:"Renommer la liste",ok:"Enregistrer",name:activeList().name,onOk:(ids,getList,typed)=>{if(!typed)return false;activeList().name=typed;save();}});
-  $("deleteListBtn").onclick=()=>{
-    const l=activeList();if(!confirm(`Supprimer la liste « ${l.name} » ?`))return;
+  function removeList(l){
     state.lists=state.lists.filter(x=>x.id!==l.id);
     if(!state.lists.length)state.lists.push({id:uid(),name:"Mes courses",items:[]});
-    state.activeList=state.lists[0].id;save();toast("Liste supprimée.");
+    state.activeList=state.lists[0].id;save();
+  }
+  $("deleteListBtn").onclick=()=>{const l=activeList();if(confirm(`Supprimer la liste « ${l.name} » ?`)){removeList(l);toast("Liste supprimée.");}};
+  $("validateListBtn").onclick=()=>{
+    const l=activeList(),left=l.items.filter(i=>!i.done).length;
+    if(!l.items.length){toast("La liste est vide.");return;}
+    const warn=left?`\n\nAttention : ${left} article(s) non coché(s) resteront « à acheter ».`:"";
+    if(confirm(`Valider les courses et supprimer la liste « ${l.name} » ?${warn}`)){removeList(l);toast("Courses validées !");}
   };
   $("mergeListBtn").onclick=()=>{
     if(state.lists.length<2){toast("Il faut au moins deux listes.");return;}
