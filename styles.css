@@ -52,3 +52,9 @@
 :root[data-size=small] .product-photo{height:130px}
 :root[data-size=large] .product-grid{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
 :root[data-size=large] .product-photo{height:300px}
+.list-actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+#multiRecipeBtn{margin-bottom:12px}
+.ask-items{display:grid;gap:4px;max-height:40vh;overflow-y:auto}
+.dialog-form .ask-item{display:flex;align-items:center;gap:10px;padding:6px 0}
+.dialog-form .ask-item.hidden{display:none}
+.dialog-form .ask-item input{width:20px;height:20px;flex:none;margin:0}
