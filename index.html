@@ -52,7 +52,7 @@
       </div>
       <div class="toolbar">
         <input id="inventorySearch" type="search" placeholder="Rechercher un produit…" aria-label="Rechercher un produit">
-        <select id="categoryFilter" aria-label="Filtrer par catégorie"><option value="">Toutes les catégories</option></select>
+        
       </div>
       <div class="filter-pills" id="stockFilters">
         <button class="pill active" data-stock="all">Tout</button>
@@ -60,7 +60,9 @@
         <button class="pill" data-stock="out">À acheter</button>
       </div>
       <label class="size-control">Taille <select id="cardSize"><option value="small">Petite</option><option value="medium">Moyenne</option><option value="large">Grande</option></select></label>
+      <div class="category-pills" id="categoryPills" role="group" aria-label="Filtrer par catégories"></div>
       <div class="product-grid" id="inventoryGrid"></div>
+      <nav class="pager hidden" id="pager" aria-label="Pages de l’inventaire"><button class="secondary-btn" id="prevPage">‹ Précédent</button><span id="pageInfo" role="status"></span><button class="secondary-btn" id="nextPage">Suivant ›</button></nav>
       <div class="empty-state hidden" id="inventoryEmpty"><span>🪴</span><h3>Rien par ici pour le moment</h3><p>Ajoute tes premiers produits pour commencer ton inventaire.</p><button class="primary-btn" id="emptyAddBtn">Ajouter un produit</button></div>
     </section>
 
