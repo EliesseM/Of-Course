@@ -62,3 +62,7 @@
 .pager{display:flex;justify-content:center;align-items:center;gap:10px;margin:16px 0;font-size:12px;font-weight:700}
 .pager.hidden{display:none}
 .pager button:disabled{opacity:.4}
+/* Champs lisibles en mode sombre, y compris dans les fenêtres */
+:root[data-theme=dark] body :is(input:not([type=checkbox]),select,textarea){background-color:#2c2730;color:#f1ecef;border-color:#5a525e;caret-color:#f1ecef}
+:root[data-theme=dark] body :is(input,textarea)::placeholder{color:#a79fa9;opacity:1}
+:root[data-theme=dark] body input:-webkit-autofill{-webkit-text-fill-color:#f1ecef;box-shadow:0 0 0 40px #2c2730 inset}
