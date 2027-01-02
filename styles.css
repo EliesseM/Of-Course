@@ -58,3 +58,7 @@
 .dialog-form .ask-item{display:flex;align-items:center;gap:10px;padding:6px 0}
 .dialog-form .ask-item.hidden{display:none}
 .dialog-form .ask-item input{width:20px;height:20px;flex:none;margin:0}
+.category-pills{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.pager{display:flex;justify-content:center;align-items:center;gap:10px;margin:16px 0;font-size:12px;font-weight:700}
+.pager.hidden{display:none}
+.pager button:disabled{opacity:.4}
