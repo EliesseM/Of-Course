@@ -52,10 +52,15 @@
     </article>`;
   }
   function formatDate(s){if(!s)return "";const [y,m,d]=s.split("-");return `${d}/${m}/${y}`;}
+  const chosenCats=new Set(); let page=1; const PER_PAGE=30;
   function renderInventory(){
-    const q=$("inventorySearch").value.trim().toLocaleLowerCase("fr"),cat=$("categoryFilter").value;
-    const products=state.products.filter(p=>(stockFilter==="all"||(stockFilter==="in"?p.inStock:!p.inStock))&&(!cat||p.category===cat)&&(!q||p.name.toLocaleLowerCase("fr").includes(q)));
-    $("inventoryGrid").innerHTML=products.map(productCard).join("");
+    $("categoryPills").innerHTML=["",...CATEGORIES].map(c=>{const on=c?chosenCats.has(c):!chosenCats.size;return `<button type="button" class="pill ${on?"active":""}" aria-pressed="${on}" data-cat="${esc(c)}">${esc(c||"Toutes")}</button>`;}).join("");
+    const q=$("inventorySearch").value.trim().toLocaleLowerCase("fr");
+    const products=state.products.filter(p=>(stockFilter==="all"||(stockFilter==="in"?p.inStock:!p.inStock))&&(!chosenCats.size||chosenCats.has(p.category))&&(!q||p.name.toLocaleLowerCase("fr").includes(q)));
+    const pages=Math.max(1,Math.ceil(products.length/PER_PAGE));page=Math.min(page,pages);
+    $("inventoryGrid").innerHTML=products.slice((page-1)*PER_PAGE,page*PER_PAGE).map(productCard).join("");
+    $("pager").classList.toggle("hidden",pages<2);$("pageInfo").textContent=`Page ${page} / ${pages} · ${products.length} produits`;
+    $("prevPage").disabled=page===1;$("nextPage").disabled=page===pages;
     $("inventoryEmpty").classList.toggle("hidden",products.length>0);
     $("inventoryGrid").classList.toggle("hidden",products.length===0);
   }
@@ -65,7 +70,6 @@
     const list=activeList();$("statList").textContent=list?list.items.filter(i=>!i.done).length:0;
   }
   function renderSelects(){
-    $("categoryFilter").innerHTML='<option value="">Toutes les catégories</option>'+CATEGORIES.map(c=>`<option>${esc(c)}</option>`).join("");
     $("productCategory").innerHTML=CATEGORIES.map(c=>`<option>${esc(c)}</option>`).join("");
     $("shoppingProductSelect").innerHTML='<option value="">Choisir un produit…</option>'+state.products.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}${p.inStock?"":" · manquant"}</option>`).join("");
     $("listSelect").innerHTML=state.lists.map(l=>`<option value="${esc(l.id)}">${esc(l.name)}</option>`).join("");
@@ -206,8 +210,11 @@
 
   document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>switchTab(b.dataset.tab)));
   $("addProductBtn").onclick=$("emptyAddBtn").onclick=()=>openProduct();
-  $("inventorySearch").addEventListener("input",renderInventory);$("categoryFilter").addEventListener("change",renderInventory);
-  $("stockFilters").addEventListener("click",e=>{const b=e.target.closest("[data-stock]");if(!b)return;stockFilter=b.dataset.stock;document.querySelectorAll("#stockFilters .pill").forEach(x=>x.classList.toggle("active",x===b));renderInventory();});
+  $("inventorySearch").addEventListener("input",()=>{page=1;renderInventory();});
+  $("categoryPills").addEventListener("click",e=>{const b=e.target.closest("[data-cat]");if(!b)return;const c=b.dataset.cat;if(!c)chosenCats.clear();else if(chosenCats.has(c))chosenCats.delete(c);else chosenCats.add(c);page=1;renderInventory();});
+  const turn=d=>{page+=d;renderInventory();$("categoryPills").scrollIntoView?.({block:"start"});};
+  $("prevPage").onclick=()=>turn(-1);$("nextPage").onclick=()=>turn(1);
+  $("stockFilters").addEventListener("click",e=>{const b=e.target.closest("[data-stock]");if(!b)return;stockFilter=b.dataset.stock;page=1;document.querySelectorAll("#stockFilters .pill").forEach(x=>x.classList.toggle("active",x===b));renderInventory();});
   $("inventoryGrid").addEventListener("click",e=>{
     const edit=e.target.closest("[data-edit]");if(edit){e.stopPropagation();openProduct(productById(edit.dataset.edit));return;}
     const card=e.target.closest("[data-product]");if(card){const p=productById(card.dataset.product);if(p){p.inStock=!p.inStock;p.purchaseDate=p.inStock?today():"";save();toast(p.inStock?"Produit remis en stock.":"Produit marqué comme manquant.");}}
