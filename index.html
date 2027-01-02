@@ -59,13 +59,7 @@
         <button class="pill" data-stock="in">✓ En stock</button>
         <button class="pill" data-stock="out">À acheter</button>
       </div>
-      <button class="secondary-btn" id="selectBtn">🛒 Sélectionner pour les courses</button>
       <label class="size-control">Taille <select id="cardSize"><option value="small">Petite</option><option value="medium">Moyenne</option><option value="large">Grande</option></select></label>
-      <div class="selection-bar hidden" id="selectionBar">
-        <select id="selectionList" aria-label="Liste de courses"></select>
-        <button class="primary-btn" id="selectionAddBtn">Ajouter à la liste</button>
-        <button class="secondary-btn" id="selectionCancelBtn">Annuler</button>
-      </div>
       <div class="product-grid" id="inventoryGrid"></div>
       <div class="empty-state hidden" id="inventoryEmpty"><span>🪴</span><h3>Rien par ici pour le moment</h3><p>Ajoute tes premiers produits pour commencer ton inventaire.</p><button class="primary-btn" id="emptyAddBtn">Ajouter un produit</button></div>
     </section>
@@ -73,6 +67,13 @@
     <section class="view" id="view-shopping">
       <div class="section-heading"><div><p class="eyebrow">PRÊT·E POUR LE MAGASIN ?</p><h2>Ma liste de courses</h2></div><button class="primary-btn" id="newListBtn">＋ Nouvelle liste</button></div>
       <div class="list-switcher"><label for="listSelect">Liste active</label><select id="listSelect"></select></div>
+      <div class="list-actions">
+        <button class="secondary-btn" id="renameListBtn">✎ Renommer</button>
+        <button class="secondary-btn" id="deleteListBtn">🗑 Supprimer</button>
+        <button class="secondary-btn" id="mergeListBtn">⇄ Fusionner</button>
+        <button class="primary-btn" id="fromInventoryBtn">📦 Depuis l’inventaire</button>
+      </div>
+      <p class="muted">Cherche un produit, même pas encore enregistré :</p>
       <div id="shoppingPicker"></div>
       <div class="add-to-list">
         <select id="shoppingProductSelect" aria-label="Choisir un produit à ajouter"></select>
@@ -86,6 +87,7 @@
     <section class="view" id="view-recipes">
       <div class="section-heading"><div><p class="eyebrow">ON MANGE QUOI ?</p><h2>Mes recettes</h2></div><button class="primary-btn" id="newRecipeBtn">＋ Recette</button></div>
       <p class="muted">Ajoute les ingrédients d’une recette et vérifie instantanément ce qu’il te manque.</p>
+      <button class="secondary-btn" id="multiRecipeBtn">🛒 Courses pour plusieurs recettes</button>
       <div id="recipeGrid" class="recipe-grid"></div>
       <div class="empty-state hidden" id="recipesEmpty"><span>🍅</span><h3>Aucune recette enregistrée</h3><p>Crée une recette comme « Burritos » et ajoute ses ingrédients.</p></div>
     </section>
@@ -115,7 +117,7 @@
     </section>
   </main>
 
-  <footer>Fait avec 🧡 pour une cuisine bien organisée · Données enregistrées sur cet appareil</footer>
+  <footer>Fait avec 🧡 pour une cuisine bien organisée · Données enregistrées sur cet appareil · Photos des fruits et légumes : <a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a></footer>
 
   <dialog id="productDialog">
     <form method="dialog" id="productForm" class="dialog-form">
@@ -158,6 +160,17 @@
       <p class="hint" id="scannerHint"></p>
       <div class="scanner-manual"><input id="barcodeInput" inputmode="numeric" placeholder="Ou saisir le code-barres"><button type="button" class="secondary-btn" id="barcodeLookupBtn">Chercher</button></div>
     </div>
+  </dialog>
+
+  <dialog id="askDialog">
+    <form id="askForm" class="dialog-form">
+      <div class="dialog-heading"><h2 id="askTitle"></h2><button type="button" class="icon-btn" data-close aria-label="Fermer">✕</button></div>
+      <input type="search" id="askFilter" placeholder="Filtrer…" aria-label="Filtrer">
+      <div id="askItems" class="ask-items"></div>
+      <label id="askTargetBox">Liste de destination<select id="askTarget"></select></label>
+      <label id="askNameBox">Nom de la liste<input id="askName" maxlength="60"></label>
+      <div class="report-actions"><button type="button" class="secondary-btn" data-close>Annuler</button><button type="submit" class="primary-btn" id="askOk"></button></div>
+    </form>
   </dialog>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
